@@ -1,0 +1,19 @@
+REVISI ALUR NOTA PESANAN KLIEN – 13 NOVEMBER 2026
+
+1. Owner mengisi form nota fisik pada menu Buat & Kirim Nota Pesanan Klien.
+2. Jika menggunakan OCR, hasil pembacaan wajib dimasukkan ke form dan diperiksa pada halaman yang sama sebelum dikirim. OCR tidak memerlukan halaman verifikasi terpisah.
+3. Saat form dikirim, sistem menyimpan nota dengan status terkirim dan otomatis membuat satu permintaan Gudang untuk setiap baris produk.
+4. Permintaan Gudang dibuat dengan status draft, yang ditampilkan sebagai "Menunggu persetujuan Gudang".
+5. Gudang menjadi satu-satunya pihak yang dapat menyetujui/memeriksa stok melalui menu Permintaan Barang.
+6. Setelah Gudang menyetujui:
+   - Jika stok mencukupi, permintaan dapat diproses untuk Surat Jalan (atau finishing jika warna memerlukan finishing).
+   - Jika stok tidak mencukupi, sistem membuat/memperbarui kebutuhan Produksi.
+7. Owner tidak lagi melakukan verifikasi nota atau mengirim nota ke Gudang dari halaman riwayat. Owner memantau progres dari menu Pantau Nota & Pesanan Klien dan menu Pemantauan lainnya.
+8. Sidebar Owner dipisahkan menjadi Tugas Owner, Pemantauan, dan Pengaturan. Menu operasional Gudang/Produksi hanya ditempatkan di bagian Pemantauan untuk Owner.
+
+CATATAN:
+- Tidak ada pengurangan stok saat nota dikirim.
+- Stok hanya berkurang melalui penerbitan Surat Jalan sesuai jumlah yang benar-benar dikirim.
+- Perubahan ini menggunakan tabel/kolom pada migrasi alur nota yang sudah ada; tidak menambahkan migrasi database baru.
+- Sintaks 36 file PHP telah diperiksa dengan php -l. Tiga blok JavaScript pada notes.php telah diperiksa dengan node --check.
+- Pengujian integrasi langsung ke database XAMPP belum dilakukan. Lakukan uji coba pada salinan database sebelum penggunaan operasional.

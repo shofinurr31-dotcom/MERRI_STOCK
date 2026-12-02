@@ -1,0 +1,49 @@
+PETUNJUK REVISI ALUR PRODUKSI, GUDANG, DAN BARANG GAGAL
+Tanggal: 13 November 2026
+
+PERUBAHAN UTAMA
+1. Tombol "Buat Laporan Produksi" pada daftar Permintaan Produksi sekarang membuka form
+   dengan nomor permintaan tersebut sudah terpilih. Produk otomatis mengikuti produk permintaan.
+   Ini mencegah laporan permintaan tersimpan sebagai Produksi Reguler karena pilihan form kembali
+   ke opsi default.
+2. Alokasi laporan yang sudah disetujui Gudang diselaraskan ulang berdasarkan urutan laporan:
+   - sampai batas kebutuhan: Alokasi Permintaan;
+   - kelebihan di atas kebutuhan: Kelebihan Reguler.
+   Penyelarasan ini hanya memperbaiki pembagian alokasi; tidak menambah atau mengurangi stok fisik.
+3. Setelah akumulasi barang baik yang disetujui Gudang mencapai kebutuhan produksi, status permintaan
+   berubah menjadi Selesai. Permintaan tersebut pindah ke Riwayat Permintaan Produksi; Produksi tidak
+   perlu membuat laporan lagi. Gudang melanjutkan pengiriman melalui Surat Jalan.
+4. Riwayat laporan menampilkan nomor nota/proyek untuk laporan yang terkait permintaan dan membedakannya
+   dari Produksi Reguler.
+5. Owner dapat membatalkan penerimaan barang gagal dari laporan Produksi yang salah input/duplikat.
+   Pembatalan tidak menghapus jejak transaksi: transaksi ditandai dibatalkan, alasan disimpan, dan
+   ringkasan penerimaan serta saldo menghitung transaksi aktif saja.
+
+CARA MEMASANG
+1. Backup folder proyek dan database terlebih dahulu.
+2. Ekstrak ZIP.
+3. Ganti folder aplikasi PHP dengan folder hasil ekstrak.
+4. Gunakan database yang sama. Tidak ada migrasi SQL manual baru untuk revisi ini.
+5. Buka menu Permintaan Produksi dan uji tombol "Buat Laporan Produksi".
+
+CATATAN PENTING BARANG GAGAL
+Pada riwayat yang terlihat, terdapat dua penerimaan Gudang terpisah: 5 PCS dan 50 PCS.
+Sistem menghitung 55 PCS karena keduanya berstatus diterima. Jika penerimaan 5 PCS adalah salah
+input/duplikat dan jumlah fisik yang benar hanya 50 PCS, masuk sebagai Owner ke menu Kelola Stok
+Paving Gagal, cari transaksi penerimaan 5 PCS, lalu pilih "Koreksi penerimaan" dan isi alasan.
+JANGAN membatalkan transaksi 5 PCS jika memang barang tersebut benar-benar diterima.
+
+PENGUJIAN YANG DISARANKAN
+- Klik "Buat Laporan Produksi" dari satu permintaan aktif; pastikan permintaan otomatis terpilih.
+- Pastikan produk terkunci sesuai permintaan.
+- Kirim beberapa laporan bertahap; setelah disetujui Gudang, alokasi bertambah dan sisa berkurang.
+- Jika total hasil melebihi kebutuhan, kelebihan menjadi stok reguler.
+- Setelah kebutuhan terpenuhi, permintaan muncul di riwayat sebagai Selesai.
+- Pastikan Gudang dapat melanjutkan Surat Jalan.
+- Jika ada penerimaan barang gagal yang salah, koreksi melalui menu Owner dan pastikan saldo,
+  ringkasan, serta riwayat menunjukkan transaksi dibatalkan.
+
+PEMERIKSAAN
+Seluruh file PHP dalam paket telah diperiksa dengan php -l. JavaScript pada form produksi
+telah diperiksa dengan node --check. Pengujian transaksi pada database XAMPP pengguna tetap
+perlu dilakukan karena database lokal tidak diakses langsung dari paket.

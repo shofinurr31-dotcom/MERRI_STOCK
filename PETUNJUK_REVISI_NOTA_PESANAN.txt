@@ -1,0 +1,28 @@
+REVISI NOTA PESANAN KLIEN – MERRIENA JAYA
+
+FUNGSI:
+- Nota dicatat Owner setelah nota fisik dari klien diterima.
+- Nota adalah rekapan online pesanan yang sudah ada, bukan pemesanan mandiri klien.
+- Owner memasukkan nomor nota, nama klien, proyek/alamat pengerjaan, tanggal, lampiran nota fisik, produk, mutu, warna (khusus Paving Stone), jumlah PCS, harga dasar per PCS, dan tambahan harga warna per PCS bila ada.
+- Harga per M² untuk Paving Stone atau M¹ untuk Kanstein dihitung dari harga per PCS dikalikan isi PCS per satuan pada Master Data Produk.
+- Total baris = jumlah PCS x (harga dasar per PCS + tambahan harga warna per PCS).
+- Harga nota hanya untuk dokumen/referensi/rekap. Harga tidak memengaruhi stok.
+
+ALUR OTOMATIS:
+1. Owner menyimpan nota sebagai Draft.
+2. Owner memeriksa data dan memverifikasi nota.
+3. Saat Owner memilih Kirim ke Gudang, sistem dalam satu transaksi membuat satu goods_request untuk setiap baris nota.
+4. Permintaan langsung terlihat di menu Gudang tanpa langkah Penerimaan Nota atau verifikasi nota oleh Gudang.
+5. Sistem menghitung stok bebas. Jika cukup, permintaan otomatis siap diproses Surat Jalan (atau masuk finishing bila ada warna).
+6. Jika kurang, kekurangan otomatis dibuat sebagai production_request dan diberi prioritas di daftar Produksi.
+7. Setelah hasil produksi diverifikasi Gudang, fungsi alokasi stok yang sudah ada akan memproses permintaan menunggu.
+8. Surat Jalan mengurangi stok sesuai jumlah yang benar-benar diterbitkan.
+9. Setelah semua baris nota terkirim penuh, status nota otomatis menjadi Selesai.
+
+PENTING:
+- Satu baris detail nota hanya membuat satu permintaan Gudang; sistem memeriksa relasi client_note_item_id agar tidak membuat duplikat.
+- Stok tidak berkurang ketika nota dibuat/dikirim. Stok berkurang saat Surat Jalan diterbitkan.
+- Harga dan rasio PCS/M²/M¹ disimpan sebagai snapshot pada detail nota agar nota historis tidak berubah jika Master Produk diperbarui.
+- Warna hanya berlaku untuk Paving Stone. Kanstein tidak menerima pilihan warna pada form nota.
+- Gudang tidak lagi perlu menerima nota secara manual; menu Penerimaan Nota diarahkan ke daftar permintaan barang.
+- Database memerlukan migration_client_note_orders.sql satu kali sebelum memakai form nota dengan kolom proyek dan harga.

@@ -1,0 +1,72 @@
+REVISI MASTER DATA PRODUK OWNER – 13 NOVEMBER 2026
+
+Perubahan:
+1. Jenis produk memakai radio button: Paving Stone atau Kanstein.
+2. Nama produk diisi manual.
+3. Ukuran menyediakan empat kolom dimensi.
+   - Paving Stone: Panjang x Lebar x Tebal; dimensi keempat opsional.
+   - Kanstein: Panjang x Tinggi x Lebar sisi 1 x Lebar sisi 2; dimensi keempat opsional.
+     Masukkan urutan ukuran sesuai katalog produk.
+4. Mutu memakai radio button dan berubah otomatis:
+   - Paving Stone: 150, 200, K250, K300.
+   - Kanstein: 200, K250, K300.
+5. Satuan konversi otomatis mengikuti jenis:
+   - Paving Stone: M2.
+   - Kanstein: M1.
+6. Isi PCS per 1 M2 atau per 1 M1 diinput manual karena berbeda tiap produk.
+7. Foto dan deskripsi tetap tersedia.
+8. Stok utama tetap PCS; penyimpanan master produk tidak menambah stok.
+
+Pemasangan:
+1. Backup folder proyek dan database terlebih dahulu.
+2. Ekstrak ZIP.
+3. Ganti folder proyek pavingblock_php dengan folder dari ZIP (atau salin file sesuai struktur).
+4. Buka phpMyAdmin > database pavingblock_db > tab SQL.
+5. Jalankan migration_master_product_form.sql satu kali. Migrasi ini memeriksa kolom agar tidak ditambahkan dua kali.
+6. Buka Data Produk menggunakan akun Owner dan tekan Ctrl+F5.
+
+Catatan ukuran:
+Katalog Merriena Jaya memperlihatkan ukuran Paving Stone umumnya tiga dimensi (contoh 21 x 10,5 x 8 cm), sedangkan beberapa Kanstein memiliki empat dimensi (contoh 40 x 30 x 11 x 18 cm). Karena itu dimensi keempat disediakan tetapi opsional, agar bentuk produk yang hanya memiliki tiga ukuran tetap dapat dicatat.
+
+
+TAMBAHAN REVISI KODE PRODUK OTOMATIS:
+- Kode produk tidak diketik manual oleh Owner.
+- Sistem membuat kode setelah data produk tervalidasi.
+- Awalan PS digunakan untuk Paving Stone dan KS untuk Kanstein.
+- Kode memuat ringkasan nama, ukuran, mutu, dan nomor urut unik.
+- Saat produk diedit, kode lama dipertahankan agar relasi transaksi dan riwayat tidak berubah.
+- Pada pilihan produk di Pembuatan Nota, nama produk dan kode ditampilkan bersama jenis, ukuran, dan mutu agar mitra tidak salah memilih.
+- Preview kode pada form hanya pratinjau. Kode final dibuat ulang dan diperiksa keunikannya di server saat disimpan.
+
+REVISI FORMAT KODE SINGKAT:
+- Kode nama dibatasi 2–4 karakter, bukan nama panjang atau ukuran produk.
+- Contoh: Kotak Besar = KB; Kubus = KBS; Grass Block = GB.
+- Format kode final: PS-KB-01 untuk Paving Stone atau KS-KB-01 untuk Kanstein.
+- Nomor urut otomatis membedakan produk/varian yang memiliki singkatan sama.
+- Nama lengkap tetap ditampilkan di pilihan produk pada Pembuatan Nota bersama kode dan jenis produk.
+
+REVISI FORMAT KODE DETAIL PRODUK:
+- Format: [PS/KS]-[singkatan nama 2-4 karakter]-[ukuran]-[mutu]-[nomor urut].
+- Contoh: PS-KB-21X105X8-K250-01.
+- Ukuran dan mutu wajib masuk kode karena varian ukuran/mutu memiliki identitas dan stok terpisah.
+- Nomor urut membedakan produk lain yang kebetulan memiliki jenis, singkatan, ukuran, dan mutu sama.
+- Kode produk yang sudah tersimpan tidak berubah ketika produk diedit.
+
+REVISI INPUT ANGKA:
+- Tombol spinner naik/turun disembunyikan.
+- Input dimensi dan isi PCS dapat diketik manual.
+- Angka bulat dapat ditulis langsung (contoh 10).
+- Desimal boleh memakai koma atau titik (contoh 10,5 atau 10.25).
+- Desimal yang berakhir nol ditolak (contoh 10,0 atau 10,50); tulis 10 atau 10,5.
+- Field jumlah stok/transaksi PCS tetap menggunakan bilangan bulat.
+
+ATURAN DUPLIKASI KODE PRODUK:
+- Sistem memeriksa empat komponen sebelum nomor urut: jenis produk, singkatan nama, ukuran, dan mutu.
+- Jika kombinasi empat komponen sudah ada, pendaftaran ditolak dengan pesan yang mudah dipahami.
+- Nomor urut -01 bukan untuk mengizinkan duplikasi spesifikasi; nomor tersebut bagian format kode.
+- Varian dengan ukuran atau mutu berbeda tetap dapat didaftarkan dan memiliki kode/stok tersendiri.
+
+REVISI TAMPILAN KONVERSI DAN DIMENSI:
+- Nilai PCS per m²/m¹ dan estimasi luas ditampilkan tanpa nol desimal yang tidak diperlukan.
+- Contoh: 2,50 menjadi 2,5; 43,00 menjadi 43; 11,00 menjadi 11.
+- Form empat dimensi dirapikan: tinggi label seragam, input rata sejajar, jarak antarkolom konsisten.

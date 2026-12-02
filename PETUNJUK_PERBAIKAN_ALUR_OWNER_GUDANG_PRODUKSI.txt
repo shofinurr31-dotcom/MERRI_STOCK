@@ -1,0 +1,59 @@
+PERBAIKAN ALUR OWNER -> GUDANG -> PRODUKSI
+CV. Merriena Jaya
+
+MASALAH YANG DIPERBAIKI
+- Nota lama yang sudah dikirim Owner tetapi belum memiliki baris goods_requests tidak muncul pada akun Gudang.
+- Dashboard Gudang menghitung nota dan permintaan dengan indikator yang membingungkan.
+- Terdapat risiko proses penerimaan nota terpisah dianggap sebagai langkah tambahan.
+
+PERILAKU SETELAH PERBAIKAN
+1. Owner mengisi dan mengirim nota klien satu kali.
+2. Saat nota disimpan, setiap detail produk langsung dibuat sebagai goods_requests berstatus 'draft'.
+3. Halaman Pemeriksaan Kebutuhan Barang Gudang menampilkan semua permintaan tersebut.
+4. Gudang menjadi satu-satunya pihak yang menyetujui/memeriksa permintaan.
+5. Saat Gudang menyetujui:
+   - Jika stok cukup, permintaan menjadi siap diproses untuk Surat Jalan.
+   - Jika stok tidak cukup, sistem membuat production_requests untuk jumlah kekurangan.
+6. Produksi melihat permintaan pada menu Daftar Permintaan Produksi dan mengisi laporan seperti biasa.
+7. Owner memantau nota, permintaan Gudang, produksi, stok, dan pengiriman tanpa melakukan verifikasi ulang.
+
+PERBAIKAN DATA LAMA
+- Fungsi sync_client_note_requests() berjalan otomatis ketika Owner membuka Dashboard/Riwayat Nota atau Gudang membuka Dashboard/Pemeriksaan Kebutuhan.
+- Fungsi tersebut membuat permintaan yang belum ada untuk nota berstatus sent, received, completed, atau verified.
+- Sinkronisasi memakai client_note_item_id untuk mencegah satu detail nota dibuat dua kali.
+- Fungsi ini tidak mengubah stok dan tidak membuat permintaan Produksi sebelum Gudang menyetujui.
+- Tidak perlu menjalankan migrasi SQL tambahan, dengan syarat migrasi nota pesanan sebelumnya sudah diterapkan.
+
+CARA PEMASANGAN
+1. Tutup halaman sistem yang sedang dibuka.
+2. Backup folder proyek dan database.
+3. Ekstrak ZIP ini.
+4. Salin folder proyek hasil ekstrak ke lokasi proyek XAMPP, atau timpa file proyek sesuai struktur folder.
+5. Pastikan folder uploads tetap dipertahankan agar foto nota lama tidak hilang.
+6. Buka kembali Dashboard Gudang, lalu menu Pemeriksaan Kebutuhan Barang.
+7. Periksa juga Dashboard Owner dan menu Pantau Nota & Pesanan Klien.
+
+SKENARIO UJI WAJIB
+A. Nota baru:
+   - Owner buat nota dengan dua detail produk.
+   - Setelah disimpan, kedua detail harus muncul langsung pada daftar Gudang.
+   - Dashboard Gudang menunjukkan jumlah permintaan menunggu persetujuan.
+B. Persetujuan Gudang:
+   - Gudang menyetujui satu permintaan dengan stok cukup.
+   - Permintaan menjadi siap diproses untuk Surat Jalan.
+C. Kekurangan stok:
+   - Gudang menyetujui permintaan dengan stok tidak cukup.
+   - Kekurangan otomatis muncul pada Daftar Permintaan Produksi.
+D. Hasil Produksi:
+   - Produksi mengisi dan mengirim laporan hasil produksi.
+   - Gudang memverifikasi hasilnya.
+   - Stok bertambah sesuai hasil baik yang disetujui.
+E. Pengiriman:
+   - Gudang membuat dan menerbitkan Surat Jalan.
+   - Stok berkurang sesuai jumlah yang benar-benar dikirim.
+F. Nota lama:
+   - Buka halaman Gudang dan cek apakah nota terkirim yang sebelumnya belum punya permintaan kini muncul.
+   - Pastikan tidak ada permintaan ganda untuk detail nota yang sama.
+
+CATATAN
+Pemeriksaan sintaks PHP berhasil untuk seluruh 36 file PHP. Pengujian langsung ke database XAMPP dan browser lokal tetap perlu dilakukan di komputer pengguna.

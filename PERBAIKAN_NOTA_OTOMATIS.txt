@@ -1,0 +1,36 @@
+PERBAIKAN GAGAL SIMPAN NOTA
+
+Penyebab yang ditemukan pada database SQL yang ikut di ZIP:
+1. Tabel client_notes belum memiliki kolom project_name.
+2. Tabel client_note_items belum memiliki kolom harga yang dipakai notes.php:
+   price_per_piece, negotiated_price_per_piece, color_price_base_per_piece,
+   color_extra_per_piece, pcs_per_unit, price_per_unit, line_total.
+3. Tabel products pada dump lama belum memiliki product_type, dimension_4_cm,
+   pieces_per_m2, dan pieces_per_m1.
+
+Akibatnya, notes.php menjalankan query yang meminta kolom yang belum ada.
+Perbaikan pada versi ini:
+- Menambahkan includes/schema_compat.php.
+- notes.php menjalankan pemeriksaan skema sebelum sinkronisasi permintaan Gudang
+  dan sebelum memproses POST. Kolom yang belum ada ditambahkan otomatis.
+- Error teknis dari proses nota dicatat ke log PHP/XAMPP, sementara pesan aman
+  tetap ditampilkan ke pengguna.
+- repair_database_schema.sql juga diperbarui sebagai opsi manual.
+
+CARA MEMASANG
+1. Backup folder sistem dan database.
+2. Ekstrak ZIP ini.
+3. Salin isi folder pavingblock_php ke folder aplikasi lokal yang digunakan.
+4. Jangan timpa config/config.php jika konfigurasi lokal berbeda.
+5. Buka notes.php. Pada akses pertama, sistem akan menambahkan kolom skema
+   yang dibutuhkan jika akun database memiliki izin ALTER TABLE.
+6. Coba buat nota dengan satu produk terlebih dahulu.
+
+CATATAN
+- Tidak perlu menghapus database.
+- Tidak perlu import ulang database.sql.
+- Auto-migration tidak menghapus baris atau transaksi lama.
+- Jika masih gagal, lihat xampp/apache/logs/error.log. Baris log akan diawali
+  [Merriena Jaya][notes.php] dan memuat penyebab SQL sebenarnya.
+- Pengujian koneksi ke database localhost milik pengguna tidak dapat dilakukan
+  dari lingkungan pengembangan ini.

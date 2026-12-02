@@ -1,0 +1,29 @@
+PANDUAN PENGHUBUNG OCR PINA — V7
+
+1. Sistem siap digunakan dalam MODE SIMULASI tanpa pengaturan tambahan.
+   Mode ini TIDAK membaca berkas asli; contoh yang tampil adalah data dummy.
+2. Untuk mengaktifkan API Pina, set variabel lingkungan di server PHP/Apache:
+   PINA_OCR_MODE=api
+   PINA_OCR_API_URL=https://alamat-layanan-pina.example/api/ocr/invoice
+   PINA_OCR_API_TOKEN=token-rahasia-yang-disepakati
+   Restart Apache setelah mengubah variabel lingkungan.
+   Alternatif pengembangan lokal: http://127.0.0.1:PORT/...
+3. API menerima POST multipart/form-data, field `file`, header Authorization: Bearer <token>.
+   API mengembalikan JSON, misalnya:
+   {
+     "success": true,
+     "document_number": "0095",
+     "document_date": "2026-11-09",
+     "client_name": "Bapak Ahmad",
+     "items": [{"product_name":"Paving Kotak", "quantity":400,"unit":"PCS"}]
+   Format `fields` dengan objek {"value":...} juga diterima.
+4. Kolom produk dicocokkan dengan kode atau nama produk aktif persis (tidak menebak).
+   Jika nama tidak cocok, Owner harus memilih produk dari master data secara manual.
+5. Setelah membaca, Owner klik Masukkan Hasil ke Form, periksa foto, perbaiki isian, lalu Simpan Nota.
+   Hasil OCR disimpan sebagai riwayat terpisah setelah nota sukses disimpan.
+   OCR tidak pernah otomatis memverifikasi nota, mengirim ke Gudang atau mengubah stok.
+6. Untuk API webhook lama, `ocr_callback.php` masih tersedia dan tidak diubah.
+7. TOKEN wajib disimpan pada server, JANGAN diletakkan di JavaScript / HTML / database publik.
+8. Mode simulasi bukan bukti keberhasilan OCR CNN. Uji integrasi harus menggunakan endpoint asli Pina.
+9. Batas ukuran dokumen: 5MB. Diterima: JPG/JPEG/PNG/PDF.
+10. Jika OCR gagal, semua alur input manual tetap bisa digunakan.
