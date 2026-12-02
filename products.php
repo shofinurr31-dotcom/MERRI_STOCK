@@ -497,7 +497,7 @@ require 'includes/header.php';
                 </div>
                 <label class="choice-card" style="margin-top:8px">
                     <input type="radio" name="concrete_grade" value="__manual" <?= $manualSelected ? 'checked' : '' ?>>
-                    <span>Mutu lainnya (manual)</span>
+                    <span>Mutu lainnya </span>
                 </label>
                 <label id="manual-grade-field" <?= $manualSelected ? '' : 'hidden' ?>>Mutu beton manual
                     <input type="text" name="manual_grade" id="manual-grade" maxlength="10" placeholder="Contoh: K350 atau K400" value="<?= e($manualSelected ? $currentGrade : '') ?>" <?= $manualSelected ? 'required' : 'disabled' ?>>
