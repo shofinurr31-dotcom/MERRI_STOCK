@@ -1,0 +1,5 @@
+/backups/*.sql
+/uploads/client_notes/*
+/uploads/products/*
+.env
+.env.*
