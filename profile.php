@@ -1,0 +1,6 @@
+<?php
+require_once 'config/database.php';require_once 'includes/auth.php';require_login();
+if($_SERVER['REQUEST_METHOD']==='POST'){verify_csrf();$old=$_POST['current_password']??'';$new=$_POST['new_password']??'';$s=$pdo->prepare("SELECT password FROM users WHERE id=? AND is_active=1");$s->execute([$_SESSION['user_id']]);$hash=$s->fetchColumn();if(!$hash||!password_verify($old,$hash))flash('Password saat ini tidak sesuai.','error');elseif(strlen($new)<8)flash('Password baru minimal 8 karakter.','error');else{$s=$pdo->prepare("UPDATE users SET password=? WHERE id=?");$s->execute([password_hash($new,PASSWORD_DEFAULT),$_SESSION['user_id']]);flash('Password berhasil diperbarui.');}redirect('profile.php');}
+$page_title='Profil Saya';require 'includes/header.php';?>
+<div class="page-title"><div><h1>Profil Saya</h1><p>Informasi akun dan keamanan akses.</p></div></div><section class="panel"><p>Username: <b><?=e($_SESSION['username'])?></b></p><p>Peran: <b><?=e($_SESSION['role_label']??role())?></b></p><h2>Ubah password</h2><form method="post"><?php csrf_field();?><label>Password saat ini<input type="password" name="current_password" required></label><label>Password baru<input type="password" name="new_password" minlength="8" required></label><button class="btn primary">Simpan Password</button></form></section>
+<?php require 'includes/footer.php';?>

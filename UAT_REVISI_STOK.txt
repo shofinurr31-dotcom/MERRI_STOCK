@@ -1,0 +1,50 @@
+REVISI ALUR STOK — UAT
+=====================
+
+Perubahan pada paket ini dibuat berdasarkan ZIP proyek yang terakhir diunggah.
+
+1. Gudang memiliki form terpisah:
+   - Input Stok Awal: hanya satu kali per produk.
+   - Tambah Stok: dapat digunakan berkali-kali untuk produk aktif yang sama.
+   - Penyesuaian Stok Fisik: khusus koreksi stock opname.
+   - Saldo Stok Saat Ini.
+   - Riwayat Pergerakan Stok.
+
+2. Setiap penambahan stok manual:
+   - mengunci baris saldo produk dalam transaksi database;
+   - menambahkan kuantitas ke saldo sebelumnya (bukan menggantinya);
+   - mencatat satu baris stock_movements dengan referensi unik;
+   - mengalokasikan pesanan menunggu bila saldo menjadi cukup.
+
+3. Verifikasi laporan produksi:
+   - Saat Gudang menekan Setujui Hasil Produksi, stok langsung bertambah sesuai accepted_quantity.
+   - Transaksi stok masuk memakai referensi PROD-{id laporan}.
+   - Pemeriksaan referensi mencegah laporan yang sama menambah stok dua kali.
+   - production_requests.completed_quantity dan status diperbarui pada transaksi yang sama.
+   - Pesanan menunggu diperiksa kembali; pesanan berwarna dibuatkan finishing_request.
+
+4. receive_stock.php tetap disertakan untuk kompatibilitas laporan lama yang sudah disetujui sebelum revisi ini. Untuk laporan baru, tidak perlu menekan tombol penerimaan stok kedua kali.
+
+Pemasangan:
+- Backup folder aplikasi dan database.
+- Ekstrak ZIP dan ganti file proyek sesuai struktur.
+- Pertahankan config/config.php milik instalasi lokal jika kredensial berbeda.
+- Tidak ada migration SQL baru untuk perubahan ini; perubahan memakai tabel/kolom yang sudah ada dalam proyek.
+- Pastikan migration_2026_workflow.sql dan finishing_workflow.sql sebelumnya sudah dijalankan pada database lokal.
+
+Skenario UAT:
+A. Tambah stok manual berulang:
+   saldo awal 500; tambah 100; tambah 200; saldo yang diharapkan 800.
+B. Laporan produksi:
+   produksi lapor barang baik 150; Gudang setujui 150; saldo yang diharapkan bertambah 150 langsung tanpa tombol penerimaan kedua.
+C. Cegah penerimaan ganda:
+   coba kirim ulang endpoint untuk laporan yang sama; saldo tidak boleh bertambah lagi.
+D. Riwayat:
+   harus terlihat transaksi stok awal/tambah manual/produksi secara terpisah beserta referensi dan saldo akhir.
+E. Pesanan warna:
+   jika stok masuk membuat permintaan berwarna terpenuhi, sistem membuat pekerjaan finishing, bukan langsung menganggap barang siap dikirim.
+
+Pemeriksaan:
+- Seluruh 29 file PHP lolos `php -l`.
+- Pemeriksaan ini adalah pemeriksaan sintaks dan konsistensi statis kode.
+- Transaksi MySQL dan browser belum dapat dijalankan di lingkungan ini; lakukan UAT pada localhost setelah pemasangan.
