@@ -2,33 +2,75 @@
 <?php
 require_once 'config/database.php';
 require_once 'includes/auth.php';
+
 require_role('owner');
 
+// Validasi username agar tidak terjadi duplikasi.
+function mj_username_exists(PDO $pdo, string $username, int $excludeId = 0): bool
+{
+    $stmt = $pdo->prepare(
+        "SELECT COUNT(*) FROM users
+         WHERE LOWER(username) = LOWER(?)
+         AND id <> ?"
+    );
+
+    $stmt->execute([$username, $excludeId]);
+
+    return (int)$stmt->fetchColumn() > 0;
+}
+
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+
     verify_csrf();
 
     $action = $_POST['action'] ?? 'create';
     $id = (int)($_POST['id'] ?? 0);
+    $currentId = (int)$_SESSION['user_id'];
 
     try {
+
+        // =====================================
+        // TAMBAH AKUN
+        // =====================================
+
         if ($action === 'create') {
+
             $username = trim($_POST['username'] ?? '');
             $password = $_POST['password'] ?? '';
             $r = $_POST['role'] ?? '';
 
-            if (
-                $username === '' ||
-                strlen($password) < 8 ||
-                !in_array($r, ['owner', 'production', 'warehouse'], true)
-            ) {
+            if ($username === '') {
                 throw new RuntimeException(
-                    'Username, role, atau password tidak valid.'
+                    'Username wajib diisi.'
+                );
+            }
+
+            if (strlen($password) < 8) {
+                throw new RuntimeException(
+                    'Password minimal 8 karakter.'
+                );
+            }
+
+            if (!in_array(
+                $r,
+                ['owner', 'production', 'warehouse'],
+                true
+            )) {
+                throw new RuntimeException(
+                    'Peran pengguna tidak valid.'
+                );
+            }
+
+            if (mj_username_exists($pdo, $username)) {
+                throw new RuntimeException(
+                    'Username sudah digunakan. Silakan gunakan username lain.'
                 );
             }
 
             $s = $pdo->prepare(
-                "INSERT INTO users(username,password,role)
-                 VALUES(?,?,?)"
+                "INSERT INTO users
+                 (username, password, role, is_active)
+                 VALUES (?, ?, ?, 1)"
             );
 
             $s->execute([
@@ -39,7 +81,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
             flash('Akun berhasil dibuat.');
 
+        // =====================================
+        // EDIT AKUN
+        // =====================================
+
         } elseif ($action === 'update') {
+
             $username = trim($_POST['username'] ?? '');
             $r = $_POST['role'] ?? '';
             $active = isset($_POST['is_active']) ? 1 : 0;
@@ -47,13 +94,25 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if (
                 !$id ||
                 $username === '' ||
-                !in_array($r, ['owner', 'production', 'warehouse'], true)
+                !in_array(
+                    $r,
+                    ['owner', 'production', 'warehouse'],
+                    true
+                )
             ) {
-                throw new RuntimeException('Data akun tidak valid.');
+                throw new RuntimeException(
+                    'Data akun tidak valid.'
+                );
+            }
+
+            if (mj_username_exists($pdo, $username, $id)) {
+                throw new RuntimeException(
+                    'Username sudah digunakan oleh akun lain.'
+                );
             }
 
             if (
-                $id === (int)$_SESSION['user_id'] &&
+                $id === $currentId &&
                 (!$active || $r !== 'owner')
             ) {
                 throw new RuntimeException(
@@ -61,31 +120,70 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 );
             }
 
-            if ($r !== 'owner') {
+            $s = $pdo->prepare(
+                "SELECT id, role, is_active
+                 FROM users WHERE id = ?"
+            );
+
+            $s->execute([$id]);
+            $target = $s->fetch();
+
+            if (!$target) {
+                throw new RuntimeException(
+                    'Akun tidak ditemukan.'
+                );
+            }
+
+            // Melindungi Owner aktif terakhir.
+            if (
+                $target['role'] === 'owner' &&
+                (int)$target['is_active'] === 1 &&
+                ($r !== 'owner' || !$active)
+            ) {
+
                 $s = $pdo->prepare(
                     "SELECT COUNT(*) FROM users
-                     WHERE role='owner' AND is_active=1 AND id<>?"
+                     WHERE role = 'owner'
+                     AND is_active = 1
+                     AND id <> ?"
                 );
+
                 $s->execute([$id]);
 
-                if ($s->fetchColumn() < 1) {
+                if ((int)$s->fetchColumn() < 1) {
                     throw new RuntimeException(
-                        'Minimal harus ada satu Owner aktif.'
+                        'Minimal harus tersedia satu akun Owner aktif.'
                     );
                 }
             }
 
             $s = $pdo->prepare(
                 "UPDATE users
-                 SET username=?, role=?, is_active=?
-                 WHERE id=?"
+                 SET username = ?,
+                     role = ?,
+                     is_active = ?
+                 WHERE id = ?"
             );
 
-            $s->execute([$username, $r, $active, $id]);
+            $s->execute([
+                $username,
+                $r,
+                $active,
+                $id
+            ]);
 
-            flash('Data akun diperbarui.');
+            if ($id === $currentId) {
+                $_SESSION['username'] = $username;
+            }
+
+            flash('Data akun berhasil diperbarui.');
+
+        // =====================================
+        // UBAH PASSWORD
+        // =====================================
 
         } elseif ($action === 'password') {
+
             $pw = $_POST['password'] ?? '';
 
             if (!$id || strlen($pw) < 8) {
@@ -95,7 +193,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
 
             $s = $pdo->prepare(
-                "UPDATE users SET password=? WHERE id=?"
+                "SELECT id FROM users WHERE id = ?"
+            );
+
+            $s->execute([$id]);
+
+            if (!$s->fetch()) {
+                throw new RuntimeException(
+                    'Akun tidak ditemukan.'
+                );
+            }
+
+            $s = $pdo->prepare(
+                "UPDATE users SET password = ?
+                 WHERE id = ?"
             );
 
             $s->execute([
@@ -103,60 +214,109 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $id
             ]);
 
-            flash('Password akun diperbarui.');
+            flash('Password akun berhasil diperbarui.');
+
+        // =====================================
+        // HAPUS AKUN
+        // =====================================
 
         } elseif ($action === 'delete') {
 
             if (!$id) {
-                throw new RuntimeException('ID akun tidak valid.');
+                throw new RuntimeException(
+                    'ID akun tidak valid.'
+                );
             }
 
-            if ($id === (int)$_SESSION['user_id']) {
+            if ($id === $currentId) {
                 throw new RuntimeException(
-                    'Kamu tidak boleh menghapus akun yang sedang digunakan.'
+                    'Akun yang sedang digunakan tidak dapat dihapus.'
                 );
             }
 
             $s = $pdo->prepare(
                 "SELECT id, username, role, is_active
-                 FROM users WHERE id=?"
+                 FROM users WHERE id = ?"
             );
+
             $s->execute([$id]);
             $target = $s->fetch();
 
             if (!$target) {
-                throw new RuntimeException('Akun tidak ditemukan.');
+                throw new RuntimeException(
+                    'Akun tidak ditemukan.'
+                );
             }
 
-            // Pastikan selalu ada minimal satu Owner aktif.
-            if ($target['role'] === 'owner') {
+            if (
+                $target['role'] === 'owner' &&
+                (int)$target['is_active'] === 1
+            ) {
+
                 $s = $pdo->prepare(
                     "SELECT COUNT(*) FROM users
-                     WHERE role='owner'
-                     AND is_active=1
-                     AND id<>?"
+                     WHERE role = 'owner'
+                     AND is_active = 1
+                     AND id <> ?"
                 );
+
                 $s->execute([$id]);
 
                 if ((int)$s->fetchColumn() < 1) {
                     throw new RuntimeException(
-                        'Akun ini tidak dapat dihapus karena merupakan satu-satunya Owner aktif.'
+                        'Owner aktif terakhir tidak dapat dihapus.'
                     );
                 }
             }
 
             $s = $pdo->prepare(
-                "DELETE FROM users WHERE id=?"
+                "DELETE FROM users WHERE id = ?"
             );
+
             $s->execute([$id]);
 
-            flash('Akun ' . $target['username'] . ' berhasil dihapus.');
+            flash(
+                'Akun ' . $target['username'] .
+                ' berhasil dihapus.'
+            );
 
         } else {
-            throw new RuntimeException('Aksi tidak dikenal.');
+
+            throw new RuntimeException(
+                'Aksi tidak dikenal.'
+            );
+        }
+
+    } catch (PDOException $e) {
+
+        $mysqlCode = (int)($e->errorInfo[1] ?? 0);
+
+        if ($mysqlCode === 1062) {
+
+            flash(
+                'Username sudah digunakan. Silakan gunakan username lain.',
+                'error'
+            );
+
+        } elseif ($mysqlCode === 1451) {
+
+            flash(
+                'Akun masih terhubung dengan data lain. Silakan nonaktifkan akun sebagai gantinya.',
+                'error'
+            );
+
+        } else {
+
+            error_log($e->getMessage());
+
+            flash(
+                'Terjadi kesalahan database. Silakan coba kembali.',
+                'error'
+            );
         }
 
     } catch (Throwable $e) {
+
         flash(friendly_error_message($e), 'error');
     }
 
@@ -164,10 +324,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 $users = $pdo->query(
-    "SELECT id,username,role,is_active,created_at
-     FROM users ORDER BY id DESC"
+    "SELECT id, username, role, is_active, created_at
+     FROM users
+     ORDER BY id DESC"
 )->fetchAll();
-
 
 $page_title = 'Manajemen User';
 require 'includes/header.php';
